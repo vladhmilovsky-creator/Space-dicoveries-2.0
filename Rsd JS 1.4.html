@@ -1,0 +1,312 @@
+<!doctype html> 
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Asteroid Mini-Game & A few fun videos</title>
+
+  <style>
+      body {
+  background-color: #1a0033;
+  color: #f0eaff;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+    
+
+    nav {
+      background-color: #3b0066;
+      padding: 12px;
+      text-align: center;
+    }
+
+    nav a {
+      color: #f0eaff;
+      text-decoration: none;
+      margin: 0 15px;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #ffccff;
+    }
+
+    h1 {
+      color: #e6ccff;
+      margin-top: 20px;
+    }
+
+    /* Buttons section */
+    .button-container {
+      margin: 20px auto;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .game-button {
+      background-color: #3b0066;
+      border: 2px solid #6600cc;
+      padding: 14px 25px;
+      border-radius: 8px;
+      color: #f0eaff;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #6600cc;
+      transition: 0.3s;
+    }
+
+    .game-button:hover {
+      background-color: #4d0099;
+      box-shadow: 0 0 20px #cc66ff;
+    }
+
+ #gameCanvas {
+  background-image: url("bg.gif");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  display: block;
+  margin: 30px auto;
+  border: 3px solid #6600cc;
+  box-shadow: 0 0 20px #9900ff;
+}
+
+
+
+    /* Life counter */
+    #livesDisplay {
+      font-size: 24px;
+      font-weight: bold;
+      color: #ff3333;
+      margin-top: 10px;
+    }
+
+    /* Start/Restart */
+    #controls button {
+      margin: 10px;
+      padding: 10px 20px;
+      background: #3b0066;
+      color: white;
+      border: 2px solid #6600cc;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #6600cc;
+      transition: 0.3s;
+    }
+
+    #controls button:hover {
+      background: #4d0099;
+      box-shadow: 0 0 15px #cc66ff;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html">Home</a> |
+    <a href="file:///C:/Users/Admin/Desktop/VlaDick/Space%20discoveries%20css/Rsd%20css%201.2.html">Gallery</a> |
+    <a href="file:///C:/Users/Admin/Desktop/VlaDick/Space%20discoveries%20css/Rsd%20css%201.3.html">Missions</a> |
+    <a href="file:///C:/Users/Admin/Desktop/VlaDick/Space%20discoveries%20css/Rsd%20JS%201.4.html">Game</a>
+  </nav>
+
+  <h1>Tools & Mini-Game</h1>
+
+  <!-- Buttons Section -->
+  <div class="button-container">
+    <button class="game-button" onclick="go1()">Perseverance</button>
+    <button class="game-button" onclick="go2()">James Webb</button>
+    <button class="game-button" onclick="go3()">Lucy Mission</button>
+  </div>
+
+  <hr>
+
+  <h2>Shoot the Asteroids!</h2>
+
+  <div id="livesDisplay">Lives: 3</div>
+
+  <div id="controls">
+    <button onclick="startGame()">Start</button>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+
+  <canvas id="gameCanvas" width="600" height="400"></canvas>
+
+<script>
+/* ===================== BUTTON LINKS ===================== */
+function go1() { window.location.href = "https://www.youtube.com/watch?v=_wdrFB_SpzI&pp=ygUUcGVyc2V2ZXJhbmNlIG1pc3Npb24%3D"; }
+function go2() { window.location.href = "https://www.youtube.com/watch?v=aICaAEXDJQQ&pp=ygUaamFtZXMgd2ViYiBzcGFjZSB0ZWxlc2NvcGU%3D"; }
+function go3() { window.location.href = "https://www.youtube.com/watch?v=mWTbw3-JYtY&pp=ygUMbHVjeSBtaXNzaW9u"; }
+
+/* ===================== GAME VARIABLES ===================== */
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let ship = { x: 300, y: 360, size: 20 };
+let bullets = [];
+let asteroids = [];
+let lives = 3;
+
+let running = false;       // game is running
+let loopRunning = false;   // prevents duplicate gameLoop()
+let neon = "#00ffff";
+let asteroidInterval = null;
+let gameOverMessage = "";
+
+/* Random neon color */
+function randomNeon() {
+  const colors = ["#00ffff", "#ff00ff", "#00ff00", "#ff0099", "#ff5500", "#00ffcc"];
+  return colors[Math.floor(Math.random() * colors.length)];
+}
+
+/* Reset game state */
+function resetGame() {
+  bullets = [];
+  asteroids = [];
+  lives = 3;
+  neon = randomNeon();
+  gameOverMessage = "";
+
+  document.getElementById("livesDisplay").textContent = "Lives: " + lives;
+}
+
+/* Start button */
+function startGame() {
+  if (running) return;         // prevent multiple starts  
+  running = true;
+
+  resetGame();
+  startAsteroidSpawner();
+
+  if (!loopRunning) {
+    loopRunning = true;
+    gameLoop();
+  }
+}
+
+/* Restart button */
+function restartGame() {
+  running = false;
+  clearInterval(asteroidInterval);
+
+  resetGame();
+
+  running = true;
+  startAsteroidSpawner();
+
+  if (!loopRunning) {
+    loopRunning = true;
+    gameLoop();
+  }
+}
+
+/* ===================== FIXED ASTEROID SPAWNER ===================== */
+function startAsteroidSpawner() {
+  if (asteroidInterval) clearInterval(asteroidInterval); // prevent duplicates
+
+  asteroidInterval = setInterval(() => {
+    if (!running) return;
+    asteroids.push({
+      x: Math.random() * 580,
+      y: -30,
+      size: 20 + Math.random() * 25,
+      speed: 2 + Math.random() * 3
+    });
+  }, 1000);
+}
+
+/* ===================== INPUT ===================== */
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  ship.x = e.clientX - rect.left - ship.size / 2;
+});
+
+canvas.addEventListener("click", () => {
+  if (!running) return;
+  bullets.push({ x: ship.x + ship.size / 2, y: ship.y, speed: 6 });
+});
+
+/* ===================== MAIN GAME LOOP — HARD LOCK ===================== */
+function gameLoop() {
+  if (!running) {
+    loopRunning = false; // allow a future restart
+    return;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  /* SHIP */
+  ctx.fillStyle = neon;
+  ctx.beginPath();
+  ctx.moveTo(ship.x + ship.size / 2, ship.y - 15);
+  ctx.lineTo(ship.x, ship.y + ship.size);
+  ctx.lineTo(ship.x + ship.size, ship.y + ship.size);
+  ctx.closePath();
+  ctx.fill();
+
+  /* BULLETS */
+  ctx.fillStyle = neon;
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    bullets[i].y -= bullets[i].speed;
+    ctx.fillRect(bullets[i].x, bullets[i].y, 4, 12);
+    if (bullets[i].y < 0) bullets.splice(i, 1);
+  }
+
+  /* ASTEROIDS */
+  ctx.fillStyle = "#aaa";
+  for (let i = asteroids.length - 1; i >= 0; i--) {
+    let a = asteroids[i];
+    a.y += a.speed;
+
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Ship collision */
+    if (Math.hypot(a.x - (ship.x + ship.size / 2), a.y - ship.y) < a.size + 20) {
+      lives--;
+      document.getElementById("livesDisplay").textContent = "Lives: " + lives;
+      asteroids.splice(i, 1);
+
+      if (lives <= 0) {
+        running = false;
+        clearInterval(asteroidInterval);
+        loopRunning = false;  // allow restartGame() to work
+        gameOverMessage = "WE LOST EARTH 💥";
+        drawEndMessage();
+        return;
+      }
+    }
+
+    /* Bullet collision */
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      let b = bullets[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < a.size) {
+        asteroids.splice(i, 1);
+        bullets.splice(j, 1);
+        break;
+      }
+    }
+
+    if (a.y > 450) asteroids.splice(i, 1);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+/* End-game display */
+function drawEndMessage() {
+  ctx.fillStyle = "red";
+  ctx.font = "40px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(gameOverMessage, canvas.width / 2, canvas.height / 2);
+}
+</script>
+
+</body>
+</html>
